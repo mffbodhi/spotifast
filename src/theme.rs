@@ -464,8 +464,10 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
         dormant_background_opacity: 0.0,
         dormant_handle_opacity: 0.0,
         active_background_opacity: 0.0,
-        active_handle_opacity: 0.55,
-        interact_handle_opacity: 0.85,
+        // Fork (mffbodhi): scroll bars never show; wheel, touchpad and
+        // keys still scroll.
+        active_handle_opacity: 0.0,
+        interact_handle_opacity: 0.0,
         foreground_color: true,
         ..egui::style::ScrollStyle::floating()
     };

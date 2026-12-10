@@ -386,7 +386,9 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                         .inner_margin(Margin {
                             left: widgets::PAGE_PADDING as i8,
                             right: widgets::PAGE_PADDING as i8,
-                            top: 4,
+                            // Fork (mffbodhi): pages start level with the
+                            // sidebar's Home icon (4 + 10).
+                            top: 14,
                             bottom: 48,
                         })
                         .show(ui, |ui| {

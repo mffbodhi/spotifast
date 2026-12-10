@@ -553,7 +553,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         .size_range(fit.range.clone())
         .show_separator_line(false)
         .frame(Frame::new().fill(palette.panel).inner_margin(Margin {
-            left: 12,
+            // Fork (mffbodhi): 17, so the Home icon's centre sits under the
+            // top bar's back arrow (EDGE + 16) and everything below follows.
+            left: 17,
             right: 8,
             top,
             bottom: if expanded_art { 0 } else { 8 },
