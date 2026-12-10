@@ -171,10 +171,12 @@ fn nav_button(
     );
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip));
     if ui.is_rect_visible(rect) {
-        let fill = if palette.dark {
-            egui::Color32::from_black_alpha(90)
+        // Fork (mffbodhi): the search field's look – `surface`, a step
+        // lighter while hovered – with its icon colour.
+        let fill = if enabled && (response.hovered() || response.has_focus()) {
+            palette.surface_hover
         } else {
-            egui::Color32::from_black_alpha(20)
+            palette.surface
         };
         ui.painter().circle_filled(rect.center(), 16.0, fill);
         let color = if !enabled {
