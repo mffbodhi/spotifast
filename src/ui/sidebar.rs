@@ -1507,7 +1507,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                         ui.painter().rect_filled(
                             rect,
                             CornerRadius::same(6),
-                            palette.surface_hover.gamma_multiply(0.6),
+                            palette.surface, // Fork (mffbodhi): hover = active
                         );
                     }
                     if drop_hover {
@@ -1865,7 +1865,7 @@ fn library_grid(
                                 ui.painter().rect_filled(
                                     rect,
                                     CornerRadius::same(6),
-                                    palette.surface_hover.gamma_multiply(0.6),
+                                    palette.surface, // Fork (mffbodhi): hover = active
                                 );
                             }
                             if entry.liked {

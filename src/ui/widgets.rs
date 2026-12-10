@@ -1939,13 +1939,11 @@ pub(crate) fn paint_row_fill(
     if picked {
         // Keep the existing translucent selection, using a neutral palette
         // color so selecting a song does not mark it as playing.
-        ui.painter().rect_filled(
-            rect,
-            CornerRadius::same(6),
-            palette
-                .secondary
-                .gamma_multiply(if hovered { 0.30 } else { 0.20 }),
-        );
+        // Fork (mffbodhi): every marking uses `surface`, like the active
+        // playlist in the sidebar, hovered or not.
+        let _ = hovered;
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(6), palette.surface);
     } else if hovered && hover {
         ui.painter()
             .rect_filled(rect, CornerRadius::same(6), row_hover_fill(palette));
@@ -1954,9 +1952,8 @@ pub(crate) fn paint_row_fill(
 
 /// A hovered song row's fill.
 pub(crate) fn row_hover_fill(palette: &Palette) -> Color32 {
-    palette
-        .surface_hover
-        .gamma_multiply(if palette.dark { 0.7 } else { 1.0 })
+    // Fork (mffbodhi): the same `surface` as a picked row.
+    palette.surface
 }
 
 /// Starts dragging the row's song, or the picked songs when the row is
