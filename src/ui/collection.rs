@@ -1030,10 +1030,8 @@ impl fastframe_ui::TableStyle for SongTableStyle {
         }
         let palette = &self.palette;
         let fill = if row.state.selected {
-            // Neutral, so picking a song does not mark it as playing.
-            palette
-                .secondary
-                .gamma_multiply(if row.state.hovered { 0.30 } else { 0.20 })
+            // Fork (mffbodhi): `surface`, like every other marking.
+            palette.surface
         } else if row.state.hovered {
             widgets::row_hover_fill(palette)
         } else {
