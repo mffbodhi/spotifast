@@ -96,6 +96,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if app.lyrics_fullscreen.is_some() {
         lyrics::fullscreen(app, ui);
     } else {
+        // Fork (mffbodhi): the top bar is its own panel, shown before the
+        // side panels, so it spans the whole window and they start below it.
+        let palette = app.palette;
+        let bar = egui::Panel::top("topbar")
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(Frame::new().fill(palette.window))
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+                topbar::show(app, ui);
+            })
+            .response
+            .rect;
         if app.settings.sidebar_visible {
             sidebar::show(app, ui);
         }
@@ -109,6 +122,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             friends::side_panel(app, ui);
         }
         central(app, ui);
+        header_edge(ui.ctx(), bar, &palette);
     }
     keep_room_for_panels(app, ctx);
     devices::popup(app, ctx);
@@ -346,7 +360,6 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             // colour, which shows as a pale band over a cover's tint; the
             // page casts a shadow under the header instead.
             ui.spacing_mut().scroll.fade.strength = 0.0;
-            topbar::show(app, ui);
             // One banner at a time: a song that will not play matters more
             // than a slow app, which waits its turn.
             if app.dialog.is_none() && page != Page::Settings {
@@ -404,12 +417,6 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             app.page_scroll = Some((page_key, scroll.state.clamped_offset().y));
             ui.ctx()
                 .data_mut(|data| data.insert_temp(scrolled_id, scroll.state.clamped_offset().y));
-            header_shadow(
-                ui,
-                scroll.inner_rect,
-                scroll.state.clamped_offset().y,
-                palette.dark,
-            );
         });
 }
 
@@ -592,22 +599,32 @@ fn header_rect(panel: Rect, scrolled: f32) -> Rect {
     )
 }
 
-/// The shadow the header casts on a page scrolled under it, deepening over
-/// the first few points of scrolling. Dark in both themes, lighter over a
-/// light page.
-fn header_shadow(ui: &egui::Ui, page: Rect, scrolled: f32, dark: bool) {
-    let depth = (scrolled / 24.0).clamp(0.0, 1.0);
-    if depth <= 0.0 {
-        return;
+/// Fork (mffbodhi): the full-width top bar's lower edge, drawn over every
+/// panel below it: the palette's `header_shadow` fading down over
+/// `HEADER_SHADOW_HEIGHT` points, and its `header_line` along the edge.
+fn header_edge(ctx: &Context, bar: Rect, palette: &theme::Palette) {
+    let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, Id::unique("header-edge")));
+    if palette.header_shadow.a() > 0 {
+        let rect = Rect::from_min_size(
+            bar.left_bottom(),
+            vec2(bar.width(), theme::HEADER_SHADOW_HEIGHT),
+        );
+        let mut mesh = egui::Mesh::default();
+        mesh.colored_vertex(rect.left_top(), palette.header_shadow);
+        mesh.colored_vertex(rect.right_top(), palette.header_shadow);
+        mesh.colored_vertex(rect.left_bottom(), Color32::TRANSPARENT);
+        mesh.colored_vertex(rect.right_bottom(), Color32::TRANSPARENT);
+        mesh.add_triangle(0, 1, 2);
+        mesh.add_triangle(1, 3, 2);
+        painter.add(egui::Shape::mesh(mesh));
     }
-    let strength = if dark { 110.0 } else { 36.0 };
-    let rect = Rect::from_min_size(page.min, vec2(page.width(), 14.0));
-    widgets::paint_vertical_gradient(
-        ui,
-        rect,
-        egui::Color32::from_black_alpha((strength * depth) as u8),
-        egui::Color32::TRANSPARENT,
-    );
+    if palette.header_line.a() > 0 {
+        painter.hline(
+            bar.x_range(),
+            bar.bottom() - 0.5,
+            Stroke::new(1.0, palette.header_line),
+        );
+    }
 }
 
 /// Without a native title bar, the top of every panel drags the window, not
@@ -677,12 +694,127 @@ pub(super) fn window_controls_reservation(
     lyrics: bool,
     topbar_width: f32,
 ) -> WindowControlsReservation {
+    // Fork (mffbodhi): the full-width top bar always holds the caption
+    // buttons, so the queue and lyrics panels never reserve room for them.
+    let _ = (queue, lyrics);
     controls_reservation(
         fastframe_titlebar::footprint(ctx, theme::CUSTOM_TOP_BAR_HEIGHT),
-        queue,
-        lyrics,
+        false,
+        false,
         topbar_width,
     )
+}
+
+/// Fork (mffbodhi): how far the top bar's controls and the sidebar's icons
+/// keep from the window's left and right edges.
+pub(super) const EDGE: f32 = 18.0;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Caption {
+    Minimize,
+    Maximize,
+    Close,
+}
+
+/// Fork (mffbodhi): Windows' caption buttons drawn by the app: 36-point
+/// squares centred in the top bar, every glyph 10 points, so the close
+/// cross and the maximize square match; the close glyph's right edge
+/// keeps `EDGE` from the window's edge.
+fn own_caption_buttons(ctx: &Context, palette: &theme::Palette, locale: crate::i18n::Locale) {
+    use crate::i18n::gettext;
+    const SIZE: f32 = 36.0;
+    const GLYPH: f32 = 10.0;
+    if !fastframe_titlebar::visible(ctx) {
+        return;
+    }
+    let maximized = ctx.input(|input| input.viewport().maximized.unwrap_or(false));
+    let top = ((theme::CUSTOM_TOP_BAR_HEIGHT - SIZE) / 2.0).round();
+    let right = EDGE - (SIZE - GLYPH) / 2.0;
+    let minimize = gettext(locale, "Minimize");
+    let maximize = gettext(locale, "Maximize");
+    let restore = gettext(locale, "Restore");
+    let close = gettext(locale, "Close");
+    let buttons = [
+        (
+            Caption::Minimize,
+            minimize,
+            egui::ViewportCommand::Minimized(true),
+        ),
+        (
+            Caption::Maximize,
+            if maximized { restore } else { maximize },
+            egui::ViewportCommand::Maximized(!maximized),
+        ),
+        (Caption::Close, close, egui::ViewportCommand::Close),
+    ];
+    egui::Area::new(Id::unique("own-caption-buttons"))
+        .anchor(Align2::RIGHT_TOP, vec2(-right, top))
+        .order(egui::Order::Foreground)
+        .show(ctx, |ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.horizontal(|ui| {
+                for (kind, label, command) in buttons {
+                    let (rect, response) =
+                        ui.allocate_exact_size(egui::Vec2::splat(SIZE), egui::Sense::click());
+                    let hovered = response.hovered();
+                    let closing = kind == Caption::Close;
+                    if hovered {
+                        let fill = if closing {
+                            Color32::from_rgb(0xc4, 0x2b, 0x1c)
+                        } else {
+                            palette.surface_hover
+                        };
+                        ui.painter()
+                            .rect_filled(rect, CornerRadius::same(theme::RADIUS_SMALL), fill);
+                    }
+                    let color = if hovered && closing {
+                        Color32::WHITE
+                    } else if hovered {
+                        palette.text
+                    } else {
+                        palette.secondary
+                    };
+                    let stroke = Stroke::new(1.0, color);
+                    let c = rect.center();
+                    let h = GLYPH / 2.0;
+                    let painter = ui.painter();
+                    match kind {
+                        Caption::Minimize => {
+                            painter.hline((c.x - h)..=(c.x + h), c.y + 0.5, stroke);
+                        }
+                        Caption::Maximize if maximized => {
+                            let front = Rect::from_min_size(
+                                egui::pos2(c.x - h, c.y - h + 2.0),
+                                egui::Vec2::splat(GLYPH - 2.0),
+                            );
+                            painter.rect_stroke(
+                                front,
+                                CornerRadius::same(1),
+                                stroke,
+                                egui::StrokeKind::Inside,
+                            );
+                            painter.hline((c.x - h + 2.0)..=(c.x + h), c.y - h + 0.5, stroke);
+                            painter.vline(c.x + h - 0.5, (c.y - h)..=(c.y + h - 2.0), stroke);
+                        }
+                        Caption::Maximize => {
+                            painter.rect_stroke(
+                                Rect::from_center_size(c, egui::Vec2::splat(GLYPH)),
+                                CornerRadius::same(1),
+                                stroke,
+                                egui::StrokeKind::Inside,
+                            );
+                        }
+                        Caption::Close => {
+                            painter.line_segment([c + vec2(-h, -h), c + vec2(h, h)], stroke);
+                            painter.line_segment([c + vec2(-h, h), c + vec2(h, -h)], stroke);
+                        }
+                    }
+                    if response.on_hover_text(label.to_string()).clicked() {
+                        ctx.send_viewport_cmd(command);
+                    }
+                }
+            });
+        });
 }
 
 /// Draws the caption buttons over the window's top corners in the palette's
@@ -690,6 +822,11 @@ pub(super) fn window_controls_reservation(
 /// buttons in the text colour on the hover surface.
 fn caption_buttons(ui: &mut egui::Ui, palette: &theme::Palette, locale: crate::i18n::Locale) {
     use crate::i18n::gettext;
+    // Fork (mffbodhi): Windows gets the app's own buttons.
+    if cfg!(windows) && fastframe_titlebar::enabled() {
+        own_caption_buttons(ui.ctx(), palette, locale);
+        return;
+    }
     let style = fastframe_titlebar::Style {
         icon: if cfg!(target_os = "linux") {
             palette.text
@@ -886,41 +1023,5 @@ mod tests {
             panel.min,
             "no overscroll bounce"
         );
-    }
-
-    /// The header casts a shadow only on a page scrolled under it, and it
-    /// is black in both themes, never the page's own colour.
-    #[test]
-    fn the_header_shadow_appears_once_the_page_scrolls() {
-        let ctx = egui::Context::default();
-        let page = Rect::from_min_size(egui::pos2(0.0, 80.0), vec2(800.0, 600.0));
-        let shadows = |scrolled: f32, dark: bool| {
-            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-                header_shadow(ui, page, scrolled, dark);
-            });
-            output.textures_delta.clear();
-            output
-                .shapes
-                .iter()
-                .filter_map(|shape| match &shape.shape {
-                    egui::Shape::Mesh(mesh) => Some(mesh.vertices.clone()),
-                    _ => None,
-                })
-                .flatten()
-                .collect::<Vec<_>>()
-        };
-        assert!(
-            shadows(0.0, true).is_empty(),
-            "nothing at the top of the page"
-        );
-        for dark in [true, false] {
-            let vertices = shadows(40.0, dark);
-            let top = vertices
-                .iter()
-                .find(|vertex| vertex.pos.y == page.top())
-                .expect("a shadow along the page's top edge");
-            assert!(top.color.a() > 0);
-            assert_eq!((top.color.r(), top.color.g(), top.color.b()), (0, 0, 0));
-        }
     }
 }

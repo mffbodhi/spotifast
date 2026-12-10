@@ -224,17 +224,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     // Balance the visible Windows header, including the gap below the
     // control row.
-    let top_padding = if cfg!(windows) && fastframe_titlebar::enabled() {
-        4.0
-    } else {
-        0.0
-    };
+    // Fork (mffbodhi): the bar is its own panel now, so its row sits in
+    // the true middle without the old 4-point nudge.
+    let top_padding = 0.0;
     ui.add_space(window_controls.topbar_top + top_padding);
     ui.allocate_ui_with_layout(
         vec2(width, content_height - top_padding),
         Layout::left_to_right(Align::Center),
         |ui| {
-            ui.add_space(super::widgets::PAGE_PADDING);
+            // Fork (mffbodhi): the window edge the sidebar's icons keep.
+            ui.add_space(super::EDGE);
             ui.spacing_mut().item_spacing.x = ITEM_SPACING;
             if !app.settings.sidebar_visible {
                 if nav_button(

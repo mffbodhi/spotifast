@@ -1001,10 +1001,11 @@ fn nav_row(
             palette.secondary
         };
         let icon_rect =
-            Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), Vec2::splat(22.0));
+            // Fork (mffbodhi): icon on the Library icon's left edge (6 in).
+            Rect::from_center_size(pos2(rect.left() + 17.0, rect.center().y), Vec2::splat(22.0));
         icon.image(color, 22.0).paint_at(ui, icon_rect);
         ui.painter().text(
-            pos2(rect.left() + 46.0, rect.center().y),
+            pos2(rect.left() + 41.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
             label,
             theme::bold(15.0),
