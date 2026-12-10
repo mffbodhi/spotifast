@@ -94,7 +94,8 @@ pub fn onboarding(app: &mut App, ui: &mut egui::Ui) {
                     ),
                 ),
             );
-            let top = super::blend(palette.window, palette.accent, 0.10);
+            // Fork (mffbodhi): a flat window colour instead of the accent wash.
+            let top = palette.window;
             super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
             let width = CARD.min(rect.width() - 32.0);
             let margin: i8 = if width < CARD { 24 } else { 32 };

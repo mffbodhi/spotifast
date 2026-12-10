@@ -36,29 +36,48 @@ pub struct Palette {
     /// it; its alpha is the strength. Transparent leaves the plain window.
     #[serde(default)]
     pub tint: Color32,
+    /// Fork (mffbodhi): the shadow the full-width top bar casts over the
+    /// whole window. Its alpha is the strength; transparent casts none.
+    #[serde(default = "default_header_shadow")]
+    pub header_shadow: Color32,
+    /// Fork (mffbodhi): a one-point line along the top bar's lower edge.
+    /// Transparent draws none.
+    #[serde(default)]
+    pub header_line: Color32,
+}
+
+/// Fork (mffbodhi): how far the top bar's shadow reaches down, in points.
+pub const HEADER_SHADOW_HEIGHT: f32 = 14.0;
+
+fn default_header_shadow() -> Color32 {
+    Color32::from_black_alpha(110)
 }
 
 impl Palette {
+    /// Fork (mffbodhi): the built-in dark palette is Max's
+    /// "nachtblau-flach-gruen" theme.
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0f, 0x11, 0x14),
-            panel: Color32::from_rgb(0x15, 0x18, 0x1c),
-            surface: Color32::from_rgb(0x1d, 0x21, 0x27),
-            surface_hover: Color32::from_rgb(0x26, 0x2b, 0x33),
-            surface_active: Color32::from_rgb(0x2f, 0x35, 0x3f),
-            outline: Color32::from_rgb(0x2a, 0x30, 0x38),
-            text: Color32::from_rgb(0xf2, 0xf4, 0xf6),
-            secondary: Color32::from_rgb(0xa9, 0xb1, 0xbc),
-            dim: Color32::from_rgb(0x6e, 0x77, 0x84),
-            accent: Color32::from_rgb(0x1e, 0xd7, 0x60),
-            accent_hover: Color32::from_rgb(0x3c, 0xe8, 0x7a),
-            on_accent: Color32::from_rgb(0x0a, 0x14, 0x0e),
-            danger: Color32::from_rgb(0xf5, 0x71, 0x7f),
-            warning: Color32::from_rgb(0xf2, 0xb8, 0x5c),
-            overlay: Color32::from_rgb(0x22, 0x27, 0x2e),
-            shadow: Color32::from_black_alpha(140),
+            window: Color32::from_rgb(0x13, 0x15, 0x19),
+            panel: Color32::from_rgb(0x13, 0x15, 0x19),
+            surface: Color32::from_rgb(0x1c, 0x1f, 0x24),
+            surface_hover: Color32::from_rgb(0x25, 0x29, 0x30),
+            surface_active: Color32::from_rgb(0x2e, 0x33, 0x3b),
+            outline: Color32::from_rgb(0x2a, 0x2e, 0x35),
+            text: Color32::from_rgb(0xee, 0xf1, 0xf4),
+            secondary: Color32::from_rgb(0xa9, 0xb0, 0xb9),
+            dim: Color32::from_rgb(0x73, 0x7b, 0x86),
+            accent: Color32::from_rgb(0x00, 0xac, 0x47),
+            accent_hover: Color32::from_rgb(0x22, 0xc2, 0x62),
+            on_accent: Color32::from_rgb(0x0b, 0x1f, 0x16),
+            danger: Color32::from_rgb(0xf2, 0x54, 0x5b),
+            warning: Color32::from_rgb(0xf5, 0xb8, 0x3d),
+            overlay: Color32::from_rgba_unmultiplied(0x0a, 0x0c, 0x0f, 0xb3),
+            shadow: Color32::from_black_alpha(0x80),
             tint: Color32::TRANSPARENT,
+            header_shadow: Color32::from_black_alpha(110),
+            header_line: Color32::TRANSPARENT,
         }
     }
 
@@ -82,6 +101,8 @@ impl Palette {
             overlay: Color32::from_rgb(0xff, 0xff, 0xff),
             shadow: Color32::from_black_alpha(50),
             tint: Color32::TRANSPARENT,
+            header_shadow: Color32::from_black_alpha(36),
+            header_line: Color32::TRANSPARENT,
         }
     }
 
@@ -154,6 +175,8 @@ impl fastframe_theme::Palette for Palette {
             "overlay" => self.overlay = color,
             "shadow" => self.shadow = color,
             "tint" => self.tint = color,
+            "header_shadow" => self.header_shadow = color,
+            "header_line" => self.header_line = color,
             _ => return false,
         }
         true
@@ -260,13 +283,15 @@ pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
 /// The compact track list: one line, no cover.
 pub const THIN_ROW_HEIGHT: f32 = 36.0;
-pub const PLAYER_BAR_HEIGHT: f32 = 88.0;
+/// Fork (mffbodhi): 88 + 20 above + 20 below.
+pub const PLAYER_BAR_HEIGHT: f32 = 128.0;
 /// The narrowest either right-hand panel goes. The queue and the lyrics
 /// take the same edge and swap places there, so a width that suits one
 /// has to suit the other, or the window would jump on the swap.
 pub const SIDE_PANEL_MIN_WIDTH: f32 = 280.0;
 pub const TOP_BAR_HEIGHT: f32 = 56.0;
-pub const CUSTOM_TOP_BAR_HEIGHT: f32 = 48.0;
+/// Fork (mffbodhi): 48 + 15 above + 15 below.
+pub const CUSTOM_TOP_BAR_HEIGHT: f32 = 78.0;
 
 /// Keep the custom Windows header close to its 36-point caption controls.
 /// Linux's custom title bar keeps the ordinary height.
